@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}TECHBLITZ 2.0 — Assess Smarter{% endblock %}
+{% block content %}
+<section class="saas-hero">
+  <div class="hero-glow"></div>
+  <div class="hero-copy">
+    <span class="eyebrow">The intelligent assessment workspace</span>
+    <h1>Assess Smarter.<br><span>Evaluate Faster.</span><br>Discover Potential.</h1>
+    <p>Create, conduct, and manage professional online assessments with a modern browser-monitored experience for every organization.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('organizer.register_page') }}">Create Free Account</a>
+      <a class="btn btn-secondary btn-lg" href="{{ url_for('organizer.login_page') }}">Sign In</a>
+    </div>
+  </div>
+  <div class="hero-preview">
+    <div class="preview-window">
+      <div class="preview-top"><i></i><i></i><i></i></div>
+      <div class="preview-grid">
+        <aside><b>TB</b><span></span><span></span><span></span></aside>
+        <div class="preview-main">
+          <div class="preview-heading"><strong>Assessment Overview</strong><em>Live</em></div>
+          <div class="preview-cards"><div><b>24</b><span>Tests</span></div><div><b>1.8k</b><span>Candidates</span></div><div><b>78%</b><span>Avg. score</span></div></div>
+          <div class="preview-chart"><div style="height:42%"></div><div style="height:68%"></div><div style="height:55%"></div><div style="height:82%"></div><div style="height:72%"></div><div style="height:92%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="saas-section">
+  <div class="section-heading"><span>Built for real assessment teams</span><h2>One platform. Every evaluation need.</h2></div>
+  <div class="feature-grid">
+    <article class="feature-card"><div class="feature-icon">◎</div><h3>Smart Test Builder</h3><p>Configure timing, randomization, attempts, marking, publishing, and access controls.</p></article>
+    <article class="feature-card"><div class="feature-icon">⬡</div><h3>Question Bank</h3><p>Import Excel or CSV questions and reuse organized content across future assessments.</p></article>
+    <article class="feature-card"><div class="feature-icon">◉</div><h3>Browser Monitoring</h3><p>Track tab changes, fullscreen exits, restricted shortcuts, and candidate violations.</p></article>
+    <article class="feature-card"><div class="feature-icon">▥</div><h3>Instant Results</h3><p>Server-side evaluation, rankings, downloadable Excel reports, and professional scorecards.</p></article>
+  </div>
+</section>
+
+<section class="audience-section">
+  <div class="audience-copy"><span>Designed for scale</span><h2>For teams that value clarity and confidence</h2></div>
+  <div class="audience-grid">
+    <article><b>HR & Recruitment</b><p>Screen candidates consistently and compare results with transparent scoring.</p></article>
+    <article><b>Education</b><p>Run secure classroom and campus assessments for classes, drives, and competitions.</p></article>
+    <article><b>Organizations</b><p>Centralize training and certification tests across teams and departments.</p></article>
+  </div>
+</section>
+
+<section class="saas-cta">
+  <h2>Turn every assessment into a clear decision.</h2>
+  <p>Start creating professional examinations for your organization today.</p>
+  <a class="btn btn-light btn-lg" href="{{ url_for('organizer.register_page') }}">Get Started</a>
+</section>
+{% endblock %}

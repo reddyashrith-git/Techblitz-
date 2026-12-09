@@ -10,7 +10,7 @@
 <body>
   <!-- Header / Navbar -->
   <header class="navbar">
-    <a href="{% if session.get('admin_id') %}{{ url_for('admin.dashboard_page') }}{% else %}{{ url_for('candidate.index') }}{% endif %}" class="brand-wrapper">
+    <a href="{% if session.get('admin_id') %}{{ url_for('admin.dashboard_page') }}{% elif session.get('organizer_id') %}{{ url_for('organizer.dashboard') }}{% else %}{{ url_for('organizer.landing_page') }}{% endif %}" class="brand-wrapper">
       <div class="brand-logo">⚡</div>
       <div class="brand-text">
         <h1>TECHBLITZ</h1>
@@ -19,7 +19,12 @@
     </a>
 
     <nav class="nav-links">
-      {% if session.get('admin_id') %}
+      {% if session.get('organizer_id') %}
+        <a href="{{ url_for('organizer.dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('organizer.organizer_tests') }}" class="nav-link">My Tests</a>
+        <a href="{{ url_for('organizer.profile_page') }}" class="nav-link">Profile</a>
+        <a href="{{ url_for('organizer.logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+      {% elif session.get('admin_id') %}
         <a href="{{ url_for('admin.dashboard_page') }}" class="nav-link {% if request.endpoint == 'admin.dashboard_page' %}active{% endif %}">Live Monitor</a>
         <a href="{{ url_for('admin.registrations_page') }}" class="nav-link {% if request.endpoint == 'admin.registrations_page' %}active{% endif %}">Registrations</a>
         <a href="{{ url_for('admin.questions_page') }}" class="nav-link {% if request.endpoint == 'admin.questions_page' %}active{% endif %}">Question Bank</a>
@@ -27,6 +32,8 @@
         <a href="{{ url_for('admin.tests_page') }}" class="nav-link {% if request.endpoint == 'admin.tests_page' %}active{% endif %}">Tests</a>
         <a href="{{ url_for('auth.admin_logout') }}" class="btn btn-secondary btn-sm">Logout</a>
       {% else %}
+        <a href="{{ url_for('organizer.landing_page') }}" class="nav-link">Platform</a>
+        <a href="{{ url_for('organizer.login_page') }}" class="nav-link">Organizer Login</a>
         <a href="{{ url_for('auth.admin_login_page') }}" class="nav-link">Admin Portal</a>
       {% endif %}
     </nav>

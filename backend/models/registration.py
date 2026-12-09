@@ -15,6 +15,8 @@ class Registration(db.Model):
     source_file = db.Column(db.String(255), default='Manual Entry')
     imported_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    organization_id = db.Column(db.Integer, db.ForeignKey('organizations.id', ondelete='CASCADE'), nullable=True, index=True)
+    candidate_organization = db.Column(db.String(180), default='')
 
     # Relationships
     candidates = db.relationship('Candidate', backref='registration', cascade='all, delete-orphan')

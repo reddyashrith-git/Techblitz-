@@ -1,178 +1,159 @@
-# TECHBLITZ — Online Assessment Platform
-> **Smart Browser-Monitored Online Test System**
+# TECHBLITZ
 
-A modern, production-ready, browser-monitored online assessment platform designed for college coding club competitions and campus hiring drives where hundreds of candidates take exams simultaneously.
+TECHBLITZ is an online assessment platform for organizations, schools, coding clubs, and recruiting teams. Organizers create an account, build and publish assessments, share candidate links, and review results from one workspace.
 
----
+The main website (`/`) opens the public TECHBLITZ landing page, where visitors can create an organizer account or sign in.
 
-## 🚀 Key Features
+## Features
 
-- **Strict Access Control**: Candidate authentication requires matching **Hall Ticket Number + Name + Team ID** against the Admin Registration Database. Unregistered candidates cannot create their own accounts or access tests.
-- **Drag-and-Drop Registration Import**: Upload Excel (`.xlsx`, `.xls`) or CSV files directly into the admin panel with automated fuzzy column detection, interactive column mapping, validation preview, and duplicate handling (`Skip`, `Update`, `Keep`).
-- **Server-Authoritative Timing**: Test duration and countdowns are calculated and enforced by the server, preventing client-side timer manipulation or clock drift.
-- **Browser Proctoring Engine**:
-  - Detects **Tab Switching** (`Page Visibility API`)
-  - Detects **Window Blur / Leaving Exam Screen**
-  - Detects **Fullscreen Exits**
-  - Blocks and logs **Copy, Paste, and Cut** attempts
-  - Restricts **Right-Click Context Menus** and inspection shortcuts (`F12`, `Ctrl+Shift+I`)
-  - Built-in debouncing to avoid redundant violation spam.
-- **20-Second Violation Acknowledgement Rule**:
-  - Every detected violation pauses candidate interaction and triggers an overlay modal with an urgent 20-second countdown.
-  - If the candidate clicks **[ OK ]** within 20 seconds, the test resumes.
-  - If 20 seconds elapse without acknowledgement, the system **automatically blocks the candidate**, disables all questions, notifies the proctor, and puts the candidate in a waiting screen.
-- **Admin Violation Center**:
-  - Live proctoring dashboard updated every 2.5 seconds.
-  - Real-time violation alert feed.
-  - Deep candidate profile inspection showing full strike history and question responses.
-  - One-click proctoring interventions: **Grant Permission**, **Unblock**, **Manual Block**, and **Terminate Test**.
-- **Question Generator & Review**:
-  - Generate MCQs by topic (15+ technical categories like DSA, Python, DBMS, OS, Networks, Aptitude) and difficulty.
-  - Pluggable AI provider (`OpenAI`, `Gemini`, or built-in curated question bank that works 100% offline).
-  - Pre-publication review table where admins can edit question text, options, marks, and set correct answers.
-- **20-Minute Assessment Window**: Pre-configured with a server-enforced **20-minute** exam duration and real-time synchronization.
-- **Admin-Only Final Score Privacy**: Final scores, percentages, and marks are hidden from the candidate portal upon submission and are exclusively visible to administrators on the dashboard, candidate profiles, and exported Excel report.
-- **Live Rankings & Excel Export**:
-  - Real-time leaderboards sorted by **Highest Score → Lowest Score** with earlier submission tie-breaking.
-  - Export official formatted spreadsheets (`TECHBLITZ_RESULTS.xlsx`) using `openpyxl`.
-- **Mobile Responsive & Distraction-Free**: Seamless operation on Android, iOS, tablets, and desktops.
+### Public website and organizer accounts
 
----
+- Public landing page describing the platform and linking to sign-up and sign-in.
+- Organizer registration with an organization workspace.
+- Organizer sign-in, sign-out, profile management, and password reset.
+- Organization-scoped tests, question banks, and results.
 
-## 📋 Technology Stack
+### Organizer workspace
 
-- **Backend**: Python 3.11+, Flask
-- **Database**: SQLite using SQLAlchemy ORM (configured for zero-friction swap to PostgreSQL or MySQL)
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript (zero external UI framework overhead)
-- **Excel & File Processing**: `openpyxl`
-- **Real-Time Communication**: High-reliability REST polling (every 2.5s) for rock-solid stability across mobile and desktop networks.
+- Dashboard summary of tests, candidates, completed assessments, and average scores.
+- Test list and test builder.
+- Create and duplicate assessments.
+- Configure assessment name, category, instructions, duration, attempts, pass percentage, marking, randomization, browser-monitoring settings, result visibility, and access code.
+- Save tests as drafts and publish tests when they have questions.
+- Generate a unique candidate link when publishing.
 
----
+### Questions
 
-## ⚡ Quick Start & Installation
+- Import question files in `.xlsx`, `.xls`, or `.csv` formats.
+- Preview and validate imported questions before saving them to a test.
+- Support question text, four options, correct answer, marks, and optional topic, difficulty, and explanation.
+- Save and organize reusable questions in an organization question bank.
+- Add questions to assessments and duplicate tests with their questions.
 
-### 1. Clone & Navigate
-```bash
-cd "jits coding club"
+### Candidate assessment
+
+- Candidates open the unique link provided by an organizer.
+- Candidate entry collects name and email; organization name, candidate ID, and team ID can also be supplied. An access code is required when configured.
+- Timed assessments use server-side timing and support automatic submission.
+- Answers are evaluated on the server using the test's marking and negative-marking settings.
+- Browser monitoring can report tab visibility changes, window focus changes, fullscreen exits, and restricted clipboard or keyboard actions where supported.
+- Warnings, candidate blocking, and proctoring actions are available in the assessment workflow.
+
+Browser monitoring is limited to browser events. It cannot guarantee detection of external devices or activity outside the browser.
+
+### Results
+
+- Organizer results page with candidate counts, average/highest/lowest scores, rankings, and violation totals.
+- Candidate scorecards with per-question responses and marks.
+- Download results as Excel and candidate scorecards as PDF.
+- Results can be hidden from candidates according to test settings.
+
+## Project layout
+
+```text
+app.py                    Root development and WSGI entry point
+backend/
+  app.py                  Flask application factory and database setup
+  config.py               Environment and database configuration
+  data/                   Database seeding
+  models/                 Database models
+  routes/                 Application and API routes
+  services/               Imports, scoring, timers, reports, and monitoring
+frontend/
+  templates/              HTML pages
+  static/                 CSS and JavaScript
+tests/                    Automated tests
+sample_data/              Example spreadsheets
+instance/                 Local SQLite database (created at runtime)
+uploads/                  Temporary upload storage (created at runtime)
+requirements.txt          Python dependencies
+.env.example              Example local configuration
 ```
 
-### 2. Set Up Virtual Environment
-```bash
-# macOS / Linux
-python3 -m venv venv
-source venv/bin/activate
+The root `app.py` forwards to `backend/app.py` to preserve the `python app.py` and `app:app` entry points. Flask loads templates and static assets from `frontend/`.
 
-# Windows
+## Run locally
+
+Requirements: Python 3.11 or newer.
+
+From the project root:
+
+```bash
 python -m venv venv
+```
+
+Activate the environment:
+
+```powershell
+# Windows
 venv\Scripts\activate
 ```
 
-### 3. Install Dependencies
+```bash
+# macOS or Linux
+source venv/bin/activate
+```
+
+Install dependencies and start the server:
+
 ```bash
 pip install -r requirements.txt
-```
-
-### 4. Run the Application
-```bash
 python app.py
 ```
-The server will start on: **`http://127.0.0.1:5050`**
 
----
+Open [http://127.0.0.1:5050](http://127.0.0.1:5050). The default server port is `5050`; set `PORT` to use another port.
 
-## 🔑 Default Credentials & Access Endpoints
+## Main pages
 
-| Portal | URL | Credentials / Inputs |
-|---|---|---|
-| **Candidate Test Portal** | `http://127.0.0.1:5050/` | Registered Hall Ticket, Name, Team ID |
-| **Admin Control Center** | `http://127.0.0.1:5050/admin/login` | Username: `admin`<br>Password: `admin123` |
+| Page | Local URL |
+|---|---|
+| Public landing page | `http://127.0.0.1:5050/` |
+| Organizer sign-up | `http://127.0.0.1:5050/organizer/register` |
+| Organizer sign-in | `http://127.0.0.1:5050/organizer/login` |
+| Organizer dashboard | `http://127.0.0.1:5050/organizer/dashboard` |
+| Organizer tests | `http://127.0.0.1:5050/organizer/tests` |
+| New assessment | `http://127.0.0.1:5050/organizer/tests/new` |
+| Question bank | `http://127.0.0.1:5050/organizer/question-bank` |
 
-### Pre-Seeded Demo Candidate Credentials:
-| Hall Ticket | Name | Team ID |
-|---|---|---|
-| `TB001` | Rahul | `TEAM01` |
-| `TB002` | Priya | `TEAM01` |
-| `TB003` | Arjun | `TEAM02` |
-| `TB004` | Kiran | `TEAM02` |
+## Configuration
 
----
+Copy `.env.example` to `.env` and set values for your environment. The app uses SQLite and the local `instance/` directory by default.
 
-## 📁 Registration Import & Excel Format
-
-Organizers can export candidate lists directly from Google Forms, Microsoft Forms, or college ERP systems and drag the file into **Admin → Registrations**.
-
-### Standard Column Format Example:
-| Hall Ticket Number | Name | Team ID | Email |
-|---|---|---|---|
-| `JITS23A0101` | Aakash Sharma | `TEAM-01` | aakash@college.edu |
-| `JITS23A0102` | Bhavana Patel | `TEAM-01` | bhavana@college.edu |
-| `JITS23A0103` | Chirag Sen | `TEAM-02` | chirag@college.edu |
-
-*Note: The importer automatically recognizes synonyms such as `HT No`, `Roll Number`, `Candidate Name`, `Team`, etc. If headers cannot be detected automatically, an interactive column mapping dialog will appear.*
-
-Sample files are ready to test in `sample_data/`:
-- `sample_data/registrations_sample.xlsx`
-- `sample_data/registrations_alternate_headers.xlsx`
-- `sample_data/registrations_with_duplicates.xlsx`
-- `sample_data/registrations_sample.csv`
-
----
-
-## 🛡️ Proctoring & Warning Protocol
-
-```
-Candidate in Exam
-       ↓
-Browser Violation Detected (Tab Switch, Window Blur, Fullscreen Exit, Copy/Paste)
-       ↓
-Server logs violation & initiates 20-Second Countdown
-       ↓
-Modal Warning appears on Candidate Screen (Interaction Locked)
-      / \
-    OK   20s Timeout
-    │          │
-    │     AUTOMATIC BLOCK
-    │          │
-    │     Candidate moves to WAITING screen
-    │     Admin alerted in Live Dashboard
-    │          │
-    │     Admin clicks [GRANT PERMISSION] or [UNBLOCK]
-    │          │
-    └── Candidate Resumes Exam (Answers, Timer & Question state preserved)
+```text
+SECRET_KEY=replace-with-a-random-secret
+DATABASE_URL=sqlite:///instance/database.db
+PORT=5050
 ```
 
----
+Supported database URL formats depend on the database driver installed, for example:
 
-## ⚠️ Browser Limitations Disclosure
+```text
+sqlite:///instance/database.db
+postgresql://user:password@localhost:5432/techblitz
+```
 
-> **TECHBLITZ provides browser-level assessment monitoring.** It can detect events such as tab visibility changes, window focus changes, fullscreen exits, and copy/paste attempts where supported by the browser. A normal browser cannot guarantee detection of a second physical device or every multi-monitor configuration. Therefore, the system should be described as **browser-monitored** rather than as a guaranteed anti-cheating system.
+Do not commit `.env`, passwords, API keys, or production credentials.
 
----
+## Tests
 
-## 🧪 Running Automated Tests
+Run all tests from the project root:
 
-Run the complete test suite:
 ```bash
-PYTHONPATH=. ./venv/bin/pytest tests/test_platform.py -v
+python -m pytest -q
 ```
 
-Run live HTTP end-to-end integration test:
+Run only the organizer workflow tests:
+
 ```bash
-./venv/bin/python tests/verify_live_api.py
+python -m pytest tests/test_organizer_workflow.py -v
 ```
 
----
+## Deployment
 
-## 📦 Production Deployment
+For production, run behind a production WSGI server and HTTPS. Example with Gunicorn:
 
-To run in production behind Nginx with Gunicorn:
 ```bash
-pip install gunicorn
 gunicorn -w 4 -b 0.0.0.0:5050 app:app
 ```
 
-To switch to PostgreSQL:
-```bash
-export DATABASE_URL="postgresql://user:password@localhost:5432/techblitz"
-python app.py
-```
+Set a strong `SECRET_KEY`, configure a persistent production database, and keep local secrets out of source control.

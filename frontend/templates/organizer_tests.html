@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Tests — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="builder-heading">
+    <div><span class="eyebrow">Organizer workspace</span><h1>My Tests</h1><p>Create tests and manage the links you share with candidates.</p></div>
+    <a class="btn btn-primary" href="{{ url_for('organizer.new_test_builder') }}">Create New Test</a>
+  </div>
+  <div class="dashboard-panel">
+    {% if tests %}
+    <div class="test-list">
+      {% for test in tests %}
+      <article class="organizer-test-row">
+        <div class="test-avatar">{{ test.name[:1]|upper }}</div>
+        <div class="organizer-test-info"><strong>{{ test.name }}</strong><span>{{ test.test_id }} · {{ test.duration_minutes }} min · {{ test.questions|length }} questions</span></div>
+        <span class="status">{{ test.status }}</span>
+        <div class="organizer-test-actions">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('organizer.test_builder', test_id=test.id) }}">{{ 'Manage' if test.status != 'ACTIVE' else 'View' }}</a>
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('organizer.organizer_test_results', test_id=test.id) }}">Results</a>
+          {% if test.status == 'ACTIVE' %}<a class="btn btn-secondary btn-sm" href="{{ url_for('candidate.shared_test', access_link=test.access_link) }}" target="_blank" rel="noopener">Open Link</a>{% endif %}
+          <button type="button" class="btn btn-secondary btn-sm duplicate-test" data-test-id="{{ test.id }}">Duplicate</button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><h2>No tests yet</h2><p>Create your first assessment, import questions, and publish its candidate link.</p><a class="btn btn-primary" href="{{ url_for('organizer.new_test_builder') }}">Create a Test</a></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.duplicate-test').forEach(button => button.addEventListener('click', async () => {
+  const response = await fetch(`/api/organizer/tests/${button.dataset.testId}/duplicate`, {method: 'POST'});
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    alert(data.error || 'Unable to duplicate test.');
+    return;
+  }
+  window.location.href = `/organizer/tests/${data.test.id}/builder`;
+}));
+</script>
+{% endblock %}

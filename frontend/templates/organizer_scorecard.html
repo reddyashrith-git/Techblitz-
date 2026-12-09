@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ candidate.name }} Scorecard — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="builder-heading">
+    <div><span class="eyebrow">TECHBLITZ scorecard</span><h1>{{ candidate.name }}</h1><p>{{ test.name }} · {{ candidate.email or candidate.hall_ticket_number }}</p></div>
+    <div class="dashboard-actions">
+      <a class="btn btn-secondary" href="{{ url_for('organizer.organizer_test_results', test_id=test.id) }}">Back to Results</a>
+      <a class="btn btn-primary" href="{{ url_for('organizer.candidate_scorecard_pdf', candidate_id=candidate.id) }}">Download PDF</a>
+      <button class="btn btn-secondary" onclick="window.print()">Print</button>
+    </div>
+  </div>
+  <section class="metric-grid results-metrics">
+    <article><span>Marks Obtained</span><strong>{{ candidate.score }} / {{ candidate.total_marks }}</strong></article>
+    <article><span>Percentage</span><strong>{{ candidate.percentage }}%</strong></article>
+    <article><span>Correct</span><strong>{{ question_results|selectattr('is_correct')|list|length }}</strong></article>
+    <article><span>Answered</span><strong>{{ candidate.answered_count() }}</strong></article>
+    <article><span>Violations</span><strong>{{ candidate.violations|length }}</strong></article>
+  </section>
+  <section class="dashboard-panel results-panel">
+    <div class="panel-header"><div><span>{{ candidate.status }} · {{ candidate.team_id }}</span><h2>Question breakdown</h2></div></div>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>#</th><th>Question</th><th>Candidate Answer</th><th>Correct Answer</th><th>Outcome</th><th>Marks</th></tr></thead>
+      <tbody>{% for row in question_results %}
+        <tr><td>{{ loop.index }}</td><td>{{ row.question.question_text }}</td><td>{{ row.selected_answer or 'Unanswered' }}</td><td>{{ row.question.correct_answer }}</td><td>{{ 'Correct' if row.is_correct else ('Incorrect' if row.selected_answer else 'Unanswered') }}</td><td>{{ row.marks_awarded }} / {{ row.question.marks }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

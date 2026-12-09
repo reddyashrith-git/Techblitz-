@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 from config import Config
-from models import db, Admin, Test, Question, Registration
+from models import db, Admin, Test, Question, Registration, Organization
 
 SAMPLE_QUESTIONS = [
     {
@@ -198,6 +198,23 @@ def seed_database():
     Initializes database tables, creates default admin, default test, sample questions, and sample registrations.
     """
     db.create_all()
+
+    default_org = Organization.query.filter_by(slug='techblitz-default').first()
+    if not default_org:
+        default_org = Organization(
+            name='TECHBLITZ Default Organization',
+            organization_type='Educational Institution',
+            slug='techblitz-default'
+        )
+        db.session.add(default_org)
+        db.session.flush()
+
+    for test in Test.query.filter(Test.organization_id.is_(None)).all():
+        test.organization_id = default_org.id
+    for question in Question.query.filter(Question.organization_id.is_(None)).all():
+        question.organization_id = default_org.id
+    for registration in Registration.query.filter(Registration.organization_id.is_(None)).all():
+        registration.organization_id = default_org.id
 
     # 1. Admin account
     admin = Admin.query.filter_by(username=Config.ADMIN_USERNAME).first()

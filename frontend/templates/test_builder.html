@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}{% if test %}Edit {{ test.name }}{% else %}Create a Test{% endif %} — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="builder-heading">
+    <div><span class="eyebrow">Assessment setup</span><h1>{% if test %}{{ test.name }}{% else %}Create a new test{% endif %}</h1><p>Set up the details, add your spreadsheet questions, and publish a candidate link.</p></div>
+    <div class="dashboard-actions">
+      {% if test %}<a class="btn btn-secondary" href="{{ url_for('organizer.organizer_test_results', test_id=test.id) }}">View Results</a>{% endif %}
+      <a class="btn btn-secondary" href="{{ url_for('organizer.organizer_tests') }}">Back to My Tests</a>
+    </div>
+  </div>
+  <div class="builder-steps"><span class="current" id="stepDetails">1. Test details</span><span id="stepQuestions">2. Questions</span><span id="stepPublish">3. Publish link</span></div>
+
+  {% if not test %}
+  <section class="dashboard-panel builder-panel" id="detailsPanel">
+    <div class="panel-header"><div><span>Step 1</span><h2>Tell us about this assessment</h2></div></div>
+    <form id="detailsForm" class="auth-form">
+      <div class="form-row"><div class="form-group"><label>Test Name *</label><input name="name" class="form-control" required maxlength="128" placeholder="e.g. Frontend Developer Assessment"></div><div class="form-group"><label>Category</label><input name="category" class="form-control" value="General"></div></div>
+      <div class="form-group"><label>Description</label><textarea name="description" class="form-control" rows="2" placeholder="What will candidates be assessed on?"></textarea></div>
+      <div class="form-group"><label>Candidate Instructions</label><textarea name="instructions" class="form-control" rows="2" placeholder="Instructions candidates see before starting."></textarea></div>
+      <div class="form-row"><div class="form-group"><label>Duration (minutes)</label><input name="duration_minutes" type="number" min="1" max="720" class="form-control" value="20" required></div><div class="form-group"><label>Passing Percentage</label><input name="passing_percentage" type="number" min="0" max="100" step="0.1" class="form-control" value="40"></div></div>
+      <div class="form-row"><div class="form-group"><label>Maximum Attempts per email</label><input name="max_attempts" type="number" min="1" class="form-control" value="1"></div><div class="form-group"><label>Marks per question (default)</label><input name="marks_per_question" type="number" min="0.1" step="0.1" class="form-control" value="1"></div></div>
+      <div class="form-row"><label class="builder-check"><input name="randomize_questions" type="checkbox"> Randomize questions</label><label class="builder-check"><input name="randomize_options" type="checkbox"> Randomize options</label></div>
+      <div class="form-row"><label class="builder-check"><input name="automatic_submission" type="checkbox" checked> Automatically submit at time limit</label><label class="builder-check"><input name="results_visible" type="checkbox"> Show results to candidates</label></div>
+      <div class="dialog-footer"><a class="btn btn-secondary" href="{{ url_for('organizer.dashboard') }}">Cancel</a><button type="submit" class="btn btn-primary">Continue to Questions →</button></div>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="dashboard-panel builder-panel" id="questionsPanel" {% if not test %}hidden{% endif %}>
+    <div class="panel-header"><div><span>Step 2</span><h2>Drag in your question file</h2><p>Use columns Question, Option A-D, Correct Answer, and Marks. Topic, Difficulty, and Explanation are optional. Excel (.xlsx, .xls) and CSV are supported.</p></div></div>
+    <div class="drop-zone" id="questionDropZone">
+      <div class="drop-icon">⇧</div><strong>Drop your question file here</strong><span>or choose a file from your device · .xlsx, .xls or .csv</span>
+      <input id="questionFile" type="file" accept=".xlsx,.xls,.csv" aria-label="Choose Excel or CSV question file">
+      <button type="button" class="btn btn-secondary" id="chooseQuestionFile">Choose file</button>
+    </div>
+    <div id="selectedFile" class="selected-file" hidden></div>
+    <button id="previewQuestions" class="btn btn-primary" type="button" disabled>Preview Questions</button>
+    <div id="questionPreview" class="question-preview"></div>
+    <div class="builder-footer">
+      <a class="btn btn-secondary" href="{{ url_for('organizer.organizer_tests') }}">Save and exit</a>
+      <button id="importQuestions" class="btn btn-primary" type="button" disabled>Import Valid Questions</button>
+    </div>
+    {% if test %}
+    <div class="publish-existing">
+      <label class="form-label" for="testStatus">When questions are ready, publish your test</label>
+      <div class="form-row"><select id="testStatus" class="form-control"><option value="DRAFT">Draft</option><option value="SCHEDULED">Scheduled</option><option value="ACTIVE">Active — publish now</option><option value="COMPLETED">Completed</option><option value="ARCHIVED">Archived</option></select><button id="publishTest" class="btn btn-primary" type="button">Update Test</button></div>
+      <div id="publishedLink" class="published-link" hidden></div>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentTestId = {{ test.id if test else 'null' }};
+let previewRecords = [];
+const fileInput = document.getElementById('questionFile');
+const dropZone = document.getElementById('questionDropZone');
+const previewButton = document.getElementById('previewQuestions');
+const importButton = document.getElementById('importQuestions');
+
+function chooseFile(file) {
+  if (!file) return;
+  const allowed = /\.(xlsx|xls|csv)$/i.test(file.name);
+  if (!allowed) {
+    alert('Choose a supported Excel (.xlsx, .xls) or CSV question file.');
+    fileInput.value = '';
+    previewButton.disabled = true;
+    return;
+  }
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  fileInput.files = transfer.files;
+  document.getElementById('selectedFile').textContent = file.name;
+  document.getElementById('selectedFile').hidden = false;
+  previewButton.disabled = false;
+}
+
+document.getElementById('chooseQuestionFile').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => chooseFile(fileInput.files[0]));
+for (const eventName of ['dragenter', 'dragover']) {
+  dropZone.addEventListener(eventName, event => {
+    event.preventDefault();
+    dropZone.classList.add('dragging');
+  });
+}
+for (const eventName of ['dragleave', 'drop']) {
+  dropZone.addEventListener(eventName, event => {
+    event.preventDefault();
+    dropZone.classList.remove('dragging');
+  });
+}
+dropZone.addEventListener('drop', event => chooseFile(event.dataTransfer.files[0]));
+
+const detailsForm = document.getElementById('detailsForm');
+if (detailsForm) detailsForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const formData = new FormData(detailsForm);
+  const payload = Object.fromEntries(formData.entries());
+  for (const field of ['duration_minutes', 'passing_percentage', 'max_attempts', 'marks_per_question']) {
+    payload[field] = Number(payload[field]);
+  }
+  for (const field of ['randomize_questions', 'randomize_options', 'automatic_submission', 'results_visible']) {
+    payload[field] = formData.has(field);
+  }
+  payload.status = 'DRAFT';
+  const response = await fetch('/api/organizer/tests', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    alert(data.error || 'Unable to save the test details.');
+    return;
+  }
+  currentTestId = data.test.id;
+  document.getElementById('detailsPanel').hidden = true;
+  document.getElementById('questionsPanel').hidden = false;
+  document.getElementById('stepDetails').classList.remove('current');
+  document.getElementById('stepQuestions').classList.add('current');
+  history.replaceState(null, '', `/organizer/tests/${currentTestId}/builder`);
+});
+
+previewButton.addEventListener('click', async () => {
+  if (!fileInput.files.length) return;
+  const payload = new FormData();
+  payload.append('file', fileInput.files[0]);
+  previewButton.disabled = true;
+  previewButton.textContent = 'Reading file...';
+  try {
+    const response = await fetch('/api/organizer/questions/import-preview', {method: 'POST', body: payload});
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      alert(data.error || 'Unable to preview this file.');
+      return;
+    }
+    previewRecords = data.records || [];
+    const preview = document.getElementById('questionPreview');
+    const summary = document.createElement('p');
+    summary.className = 'preview-summary';
+    summary.textContent = `${data.valid_count} valid questions · ${data.invalid_count} need corrections`;
+    preview.replaceChildren(summary);
+    previewRecords.forEach((question, index) => {
+      const row = document.createElement('details');
+      row.className = `question-preview-row ${question.valid ? '' : 'invalid'}`;
+      row.dataset.questionIndex = index;
+      const heading = document.createElement('summary');
+      heading.textContent = `${index + 1}. ${question.question_text || 'Question text missing'} — ${question.valid ? 'Ready' : 'Edit required'}`;
+      const editor = document.createElement('div');
+      editor.className = 'question-editor';
+      row.append(heading, editor);
+      const addField = (label, key, multiline = false) => {
+        const fieldLabel = document.createElement('label');
+        fieldLabel.textContent = label;
+        const control = multiline ? document.createElement('textarea') : document.createElement('input');
+        control.className = 'form-control';
+        control.value = question[key] == null ? '' : question[key];
+        if (key === 'marks') {
+          control.type = 'number';
+          control.min = '0';
+          control.step = '0.1';
+        }
+        control.addEventListener('input', () => {
+          question[key] = control.value;
+          updatePreviewQuestion(row, question, index);
+        });
+        fieldLabel.append(control);
+        editor.append(fieldLabel);
+      };
+      addField('Question', 'question_text', true);
+      for (const letter of ['a', 'b', 'c', 'd']) addField(`Option ${letter.toUpperCase()}`, `option_${letter}`);
+      const correctLabel = document.createElement('label');
+      correctLabel.textContent = 'Correct answer';
+      const correctSelect = document.createElement('select');
+      correctSelect.className = 'form-control';
+      for (const letter of ['A', 'B', 'C', 'D']) {
+        const option = document.createElement('option');
+        option.value = letter;
+        option.textContent = letter;
+        correctSelect.append(option);
+      }
+      correctSelect.value = question.correct_answer;
+      correctSelect.addEventListener('change', () => {
+        question.correct_answer = correctSelect.value;
+        updatePreviewQuestion(row, question, index);
+      });
+      correctLabel.append(correctSelect);
+      editor.append(correctLabel);
+      addField('Marks', 'marks');
+      addField('Topic', 'topic');
+      addField('Difficulty', 'difficulty');
+      addField('Explanation', 'explanation', true);
+      if (question.valid) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-secondary btn-sm';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', () => {
+          question.removed = true;
+          previewRecords[index].valid = false;
+          row.classList.add('invalid');
+          heading.textContent = `${index + 1}. Removed from import`;
+          importButton.disabled = !previewRecords.some(item => item.valid);
+        });
+        editor.append(remove);
+      }
+      preview.append(row);
+    });
+    importButton.disabled = !previewRecords.some(question => question.valid);
+  } catch (error) {
+    alert('Could not read the file. Check the file format and try again.');
+  } finally {
+    previewButton.disabled = false;
+    previewButton.textContent = 'Preview Questions';
+  }
+});
+
+function updatePreviewQuestion(row, question, index) {
+  if (question.removed) return;
+  const errors = [];
+  if (!String(question.question_text || '').trim()) errors.push('Question is required');
+  for (const letter of ['a', 'b', 'c', 'd']) {
+    if (!String(question[`option_${letter}`] || '').trim()) errors.push(`Option ${letter.toUpperCase()} is required`);
+  }
+  if (!['A', 'B', 'C', 'D'].includes(String(question.correct_answer).toUpperCase())) errors.push('Choose the correct answer');
+  const marks = Number(question.marks);
+  if (!Number.isFinite(marks) || marks < 0) errors.push('Marks must be a non-negative number');
+  question.valid = errors.length === 0;
+  question.errors = errors;
+  row.classList.toggle('invalid', !question.valid);
+  row.querySelector('summary').textContent =
+    `${index + 1}. ${question.question_text || 'Question text missing'} — ${question.valid ? 'Ready' : errors.join(', ')}`;
+  importButton.disabled = !previewRecords.some(item => item.valid);
+}
+
+importButton.addEventListener('click', async () => {
+  importButton.disabled = true;
+  const response = await fetch('/api/organizer/questions/import-confirm', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({test_id: currentTestId, records: previewRecords})
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    alert(data.error || 'Questions could not be imported.');
+    importButton.disabled = false;
+    return;
+  }
+  document.getElementById('stepQuestions').classList.remove('current');
+  document.getElementById('stepPublish').classList.add('current');
+  {% if not test %}
+  const publish = document.createElement('section');
+  publish.className = 'publish-existing';
+  publish.innerHTML = '<div><span class="eyebrow">Step 3</span><h2>Questions imported. Publish your test.</h2><p>Publishing makes this assessment available through its private candidate link.</p></div><button id="publishNewTest" class="btn btn-primary">Publish Live Test</button><div id="publishedLink" class="published-link" hidden></div>';
+  document.querySelector('.builder-panel:last-of-type').append(publish);
+  document.getElementById('publishNewTest').addEventListener('click', publishTest);
+  {% else %}
+  alert(`Imported ${data.created} questions successfully.`);
+  {% endif %}
+});
+
+async function publishTest() {
+  const statusElement = document.getElementById('testStatus');
+  const status = statusElement ? statusElement.value : 'ACTIVE';
+  const response = await fetch(`/api/organizer/tests/${currentTestId}/status`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({status})
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    alert(data.error || 'Test could not be published.');
+    return;
+  }
+  const linkPanel = document.getElementById('publishedLink');
+  if (data.candidate_link) {
+    linkPanel.hidden = false;
+    linkPanel.replaceChildren();
+    const title = document.createElement('strong');
+    title.textContent = 'Your live test link';
+    const input = document.createElement('input');
+    input.className = 'form-control';
+    input.readOnly = true;
+    input.value = data.candidate_link;
+    const copy = document.createElement('button');
+    copy.className = 'btn btn-secondary';
+    copy.textContent = 'Copy Link';
+    copy.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(input.value);
+      copy.textContent = 'Copied!';
+    });
+    linkPanel.append(title, input, copy);
+  } else {
+    alert('Test status updated.');
+  }
+}
+document.getElementById('publishTest')?.addEventListener('click', publishTest);
+</script>
+{% endblock %}

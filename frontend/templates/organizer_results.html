@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Results — {{ test.name }} — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="builder-heading">
+    <div><span class="eyebrow">Assessment results</span><h1>{{ test.name }}</h1><p>Candidate submissions, server-calculated scores, and monitoring summaries.</p></div>
+    <div class="dashboard-actions">
+      <a class="btn btn-secondary" href="{{ url_for('organizer.organizer_tests') }}">Back to My Tests</a>
+      <a class="btn btn-primary" href="{{ url_for('organizer.organizer_test_results_excel', test_id=test.id) }}">Download Results Excel</a>
+    </div>
+  </div>
+  <section class="metric-grid results-metrics">
+    <article><span>Candidates</span><strong>{{ candidate_count }}</strong><small>All attempts</small></article>
+    <article><span>Completed</span><strong>{{ completed_count }}</strong><small>Scored submissions</small></article>
+    <article><span>Average</span><strong>{{ average_percentage }}%</strong><small>Completed attempts</small></article>
+    <article><span>Highest</span><strong>{{ highest_percentage }}%</strong><small>Candidate score</small></article>
+    <article><span>Violations</span><strong>{{ violation_count }}</strong><small>Logged during tests</small></article>
+  </section>
+  <section class="dashboard-panel results-panel">
+    <div class="panel-header"><div><span>Scores and submissions</span><h2>Candidate results</h2></div></div>
+    {% if result_rows %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Rank</th><th>Candidate</th><th>Email</th><th>Status</th><th>Correct</th><th>Incorrect</th><th>Unanswered</th><th>Score</th><th>Percent</th><th>Violations</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+          {% for row in result_rows %}
+          <tr>
+            <td>{{ row.rank or '—' }}</td>
+            <td><strong>{{ row.candidate.name }}</strong><br><small>{{ row.candidate.hall_ticket_number }}</small></td>
+            <td>{{ row.candidate.email or '—' }}</td>
+            <td><span class="badge {% if row.is_complete %}badge-completed{% else %}badge-neutral{% endif %}">{{ row.candidate.status }}</span></td>
+            <td>{{ row.correct_count }}</td><td>{{ row.incorrect_count }}</td><td>{{ row.unanswered_count }}</td>
+            <td>{% if row.is_complete %}{{ row.candidate.score }} / {{ row.candidate.total_marks }}{% else %}—{% endif %}</td>
+            <td>{% if row.is_complete %}{{ row.candidate.percentage }}%{% else %}—{% endif %}</td>
+            <td>{{ row.candidate.violations|length }}</td>
+            <td>{{ row.candidate.submission_time.strftime('%Y-%m-%d %H:%M') if row.candidate.submission_time else '—' }}</td>
+            <td><a class="btn btn-secondary btn-sm" href="{{ url_for('organizer.organizer_candidate_result', test_id=test.id, candidate_id=row.candidate.id) }}">Scorecard</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><h3>No candidates yet</h3><p>Results will appear here as candidates access and complete this test.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

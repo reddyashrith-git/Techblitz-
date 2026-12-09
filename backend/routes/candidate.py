@@ -3,6 +3,11 @@ from models import Candidate, Test, Registration
 
 candidate_bp = Blueprint('candidate', __name__)
 
+@candidate_bp.route('/take/<access_link>')
+def shared_test(access_link):
+    test = Test.query.filter_by(access_link=access_link, active=True, status='ACTIVE').first_or_404()
+    return render_template('index.html', test=test, shared_test=test)
+
 @candidate_bp.route('/')
 def index():
     # If candidate already has an active session, route accordingly
@@ -18,8 +23,12 @@ def index():
                 return redirect(url_for('candidate.test_page'))
             elif candidate.status == 'NOT_STARTED':
                 return redirect(url_for('candidate.instructions_page'))
-                
-    # Fetch active tests for information/banner
+
+    return redirect(url_for('organizer.landing_page'))
+
+
+@candidate_bp.route('/candidate/login')
+def candidate_login():
     active_test = Test.query.filter_by(active=True).first()
     return render_template('index.html', test=active_test)
 

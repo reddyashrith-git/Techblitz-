@@ -1,5 +1,7 @@
 import os
 import random
+import re
+import uuid
 from datetime import datetime
 from flask import Blueprint, request, jsonify, session, send_file, current_app
 from werkzeug.utils import secure_filename
@@ -21,6 +23,93 @@ api_bp = Blueprint('api', __name__)
 # ---------------------------------------------------------
 # CANDIDATE AUTHENTICATION & LOGIN
 # ---------------------------------------------------------
+
+@api_bp.route('/api/candidate/access/<access_link>', methods=['POST'])
+def candidate_access_shared_test(access_link):
+    test = Test.query.filter_by(access_link=access_link, active=True, status='ACTIVE').first()
+    if not test:
+        return jsonify({'success': False, 'error': 'This test is not currently accepting candidates.'}), 404
+
+    now = datetime.utcnow()
+    if test.start_at and now < test.start_at:
+        return jsonify({'success': False, 'error': 'This test has not started yet.'}), 403
+    if test.end_at and now > test.end_at:
+        return jsonify({'success': False, 'error': 'This test is no longer available.'}), 403
+
+    data = request.get_json(silent=True) or request.form
+    name = str(data.get('name', '')).strip()
+    email = str(data.get('email', '')).strip().lower()
+    organization_name = str(data.get('organization_name', '')).strip()
+    hall_ticket = str(data.get('hall_ticket_number', '')).strip()
+    team_id = str(data.get('team_id', '')).strip() or 'OPEN'
+    access_code = str(data.get('access_code', '')).strip()
+
+    if not name or not email:
+        return jsonify({'success': False, 'error': 'Full name and email are required.'}), 400
+    if (
+        len(name) > 150 or len(email) > 150 or len(organization_name) > 180
+        or len(hall_ticket) > 100 or len(team_id) > 100
+        or not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email)
+    ):
+        return jsonify({'success': False, 'error': 'Enter a valid name and email address.'}), 400
+    if test.access_code and access_code != test.access_code:
+        return jsonify({'success': False, 'error': 'The test access code is incorrect.'}), 403
+
+    attempts = Candidate.query.filter(
+        Candidate.test_id == test.id,
+        db.func.lower(Candidate.email) == email
+    ).order_by(Candidate.id.desc()).all()
+    active_attempt = next((candidate for candidate in attempts if candidate.status in (
+        'NOT_STARTED', 'ACTIVE', 'WARNING', 'BLOCKED', 'ACTIVE_AFTER_APPROVAL'
+    )), None)
+    if active_attempt:
+        candidate = active_attempt
+    else:
+        if len(attempts) >= test.max_attempts:
+            return jsonify({'success': False, 'error': 'Maximum attempts for this test have been used.'}), 403
+
+        generated_ticket = hall_ticket or f"OPEN-{uuid.uuid4().hex[:12].upper()}"
+        normalized_ticket = Registration.normalize_string(generated_ticket)
+        if Registration.query.filter_by(normalized_hall_ticket=normalized_ticket).first():
+            generated_ticket = f"OPEN-{uuid.uuid4().hex[:12].upper()}"
+            normalized_ticket = Registration.normalize_string(generated_ticket)
+
+        registration = Registration(
+            hall_ticket_number=generated_ticket,
+            normalized_hall_ticket=normalized_ticket,
+            name=name,
+            team_id=team_id,
+            normalized_team_id=Registration.normalize_string(team_id),
+            email=email,
+            organization_id=test.organization_id,
+            candidate_organization=organization_name,
+            source_file='Shared Test Link'
+        )
+        db.session.add(registration)
+        db.session.flush()
+        candidate = Candidate(
+            registration_id=registration.id,
+            test_id=test.id,
+            hall_ticket_number=generated_ticket,
+            name=name,
+            team_id=team_id,
+            email=email,
+            candidate_organization=organization_name,
+            status='NOT_STARTED',
+            duration_minutes=test.duration_minutes
+        )
+        db.session.add(candidate)
+        db.session.commit()
+
+    session['candidate_id'] = candidate.candidate_id
+    next_url = '/instructions'
+    if candidate.status in ('ACTIVE', 'WARNING', 'ACTIVE_AFTER_APPROVAL'):
+        next_url = '/test'
+    elif candidate.status == 'BLOCKED':
+        next_url = '/blocked'
+    elif candidate.status in ('COMPLETED', 'AUTO_SUBMITTED', 'TERMINATED'):
+        next_url = '/result'
+    return jsonify({'success': True, 'candidate_id': candidate.candidate_id, 'redirect': next_url})
 
 @api_bp.route('/api/candidate/login', methods=['POST'])
 def candidate_login():

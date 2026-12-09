@@ -15,8 +15,7 @@ build/
 eggs/
 wheels/
 .eggs/
-*.manifest
-*.spec
+*.egg-info
 
 # --- Virtual Environment ---
 venv/
@@ -26,25 +25,25 @@ ENV/
 
 # --- Environment & Secrets ---
 .env
-*.env
-.env.local
-.env.production
-.env.staging
+.env.*
+!.env.example
 
 # --- Database (SQLite) ---
 instance/
 *.db
 *.sqlite
 *.sqlite3
+!instance/.gitkeep
 
 # --- Uploads (user-uploaded files) ---
 uploads/
 
-# --- macOS System Files ---
+# --- System Files ---
 .DS_Store
 .AppleDouble
 .LSOverride
 Thumbs.db
+desktop.ini
 
 # --- Pytest / Testing Cache ---
 .pytest_cache/
@@ -64,8 +63,12 @@ htmlcov/
 *.log
 logs/
 
-# --- Flask Session Files ---
-flask_session/
+# --- Frontend / Tooling Caches ---
+node_modules/
+.parcel-cache/
+.cache/
+playwright-report/
+test-results/
 
 # --- Compiled Assets ---
 *.min.js.map

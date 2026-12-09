@@ -15,6 +15,7 @@ class Candidate(db.Model):
     name = db.Column(db.String(150), nullable=False)
     team_id = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(150), nullable=True)
+    candidate_organization = db.Column(db.String(180), default='')
 
     # Timing
     start_time = db.Column(db.DateTime, nullable=True)
@@ -68,6 +69,7 @@ class Candidate(db.Model):
             'name': self.name,
             'team_id': self.team_id,
             'email': self.email or '',
+            'candidate_organization': self.candidate_organization or '',
             'status': self.status,
             'start_time': self.start_time.isoformat() if self.start_time else None,
             'server_end_time': self.server_end_time.isoformat() if self.server_end_time else None,

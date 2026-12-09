@@ -19,6 +19,8 @@ class Question(db.Model):
     order_index = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    organization_id = db.Column(db.Integer, db.ForeignKey('organizations.id', ondelete='CASCADE'), nullable=True, index=True)
+    question_bank_id = db.Column(db.Integer, db.ForeignKey('question_banks.id', ondelete='SET NULL'), nullable=True, index=True)
 
     # Relationship
     answers = db.relationship('Answer', backref='question', cascade='all, delete-orphan')

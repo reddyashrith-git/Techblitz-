@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Profile — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="container container-narrow">
+  <div class="card">
+    <h1>Account Profile</h1>
+    <form id="profileForm" class="auth-form">
+      <div class="form-group"><label>Full Name</label><input name="full_name" class="form-control" value="{{ user.full_name }}" required></div>
+      <div class="form-group"><label>Email</label><input class="form-control" value="{{ user.email }}" disabled></div>
+      <div class="form-group"><label>Role</label><input name="role" class="form-control" value="{{ user.role }}"></div>
+      <div class="form-row"><div class="form-group"><label>Current Password</label><input name="current_password" type="password" class="form-control"></div><div class="form-group"><label>New Password</label><input name="new_password" type="password" minlength="8" class="form-control"></div></div>
+      <button class="btn btn-primary" type="submit">Save Changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('profileForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const r=await fetch('/organizer/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget).entries()))});
+ const d=await r.json();alert(d.error||d.message||'Updated');
+});
+</script>
+{% endblock %}

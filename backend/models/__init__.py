@@ -9,6 +9,9 @@ from models.registration import Registration
 from models.candidate import Candidate
 from models.answer import Answer
 from models.violation import Violation
+from models.organization import Organization
+from models.user import User
+from models.question_bank import QuestionBank
 
 __all__ = [
     'db',
@@ -18,5 +21,8 @@ __all__ = [
     'Registration',
     'Candidate',
     'Answer',
-    'Violation'
+    'Violation',
+    'Organization',
+    'User',
+    'QuestionBank'
 ]

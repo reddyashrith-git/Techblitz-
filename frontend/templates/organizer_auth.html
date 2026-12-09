@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'register' %}Create Account{% elif mode == 'login' %}Organizer Login{% else %}Reset Password{% endif %} — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-card">
+    {% if mode == 'register' %}
+      <span class="eyebrow">TECHBLITZ 2.0</span><h1>Create your workspace</h1><p class="auth-lead">Start assessing candidates under your own organization.</p>
+      <form id="organizerAuthForm" class="auth-form">
+        <div class="form-row"><div class="form-group"><label>Full Name</label><input name="full_name" class="form-control" required></div><div class="form-group"><label>Role</label><input name="role" class="form-control" value="Owner"></div></div>
+        <div class="form-group"><label>Email Address</label><input name="email" type="email" class="form-control" required></div>
+        <div class="form-group"><label>Password</label><input name="password" type="password" minlength="8" class="form-control" required></div>
+        <div class="form-row"><div class="form-group"><label>Organization Name</label><input name="organization_name" class="form-control" required></div><div class="form-group"><label>Organization Type</label><select name="organization_type" class="form-control"><option>Educational Institution</option><option>Corporate / Company</option><option>Recruitment / HR</option><option>Training Institute</option><option>Individual</option></select></div></div>
+        <button class="btn btn-primary btn-lg btn-full" type="submit">Create Account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{{ url_for('organizer.login_page') }}">Sign in</a></p>
+    {% elif mode == 'login' %}
+      <span class="eyebrow">Organizer portal</span><h1>Welcome back</h1><p class="auth-lead">Sign in to manage tests, candidates, and results.</p>
+      <form id="organizerAuthForm" class="auth-form">
+        <div class="form-group"><label>Email Address</label><input name="email" type="email" class="form-control" required></div>
+        <div class="form-group"><label>Password</label><input name="password" type="password" class="form-control" required></div>
+        <button class="btn btn-primary btn-lg btn-full" type="submit">Sign In</button>
+      </form>
+      <div class="auth-links"><a href="{{ url_for('organizer.reset_password_page') }}">Forgot password?</a><a href="{{ url_for('organizer.register_page') }}">Create account</a></div>
+    {% elif mode == 'reset_confirm' %}
+      <span class="eyebrow">Secure recovery</span><h1>Choose a new password</h1>
+      <form id="organizerAuthForm" class="auth-form"><div class="form-group"><label>New Password</label><input name="password" type="password" minlength="8" class="form-control" required></div><button class="btn btn-primary btn-lg btn-full" type="submit">Update Password</button></form>
+    {% else %}
+      <span class="eyebrow">Password recovery</span><h1>Reset your password</h1><p class="auth-lead">Enter your account email to generate a secure local reset link.</p>
+      {% if reset_error %}<div class="alert alert-danger">{{ reset_error }}</div>{% endif %}
+      <form id="organizerAuthForm" class="auth-form"><div class="form-group"><label>Email Address</label><input name="email" type="email" class="form-control" required></div><button class="btn btn-primary btn-lg btn-full" type="submit">Generate Reset Link</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById('organizerAuthForm');
+if (form) form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  const payload = Object.fromEntries(new FormData(form).entries());
+  const mode = {{ mode|tojson }};
+  const resetToken = {{ (reset_token if reset_token is defined else '')|tojson }};
+  let endpoint = '/organizer/register';
+  if (mode === 'login') endpoint = '/organizer/login';
+  if (mode === 'reset') endpoint = '/organizer/reset-password';
+  if (mode === 'reset_confirm') endpoint = '/organizer/reset-password/' + resetToken;
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      alert(data.error || data.message || 'Request could not be completed.');
+      button.disabled = false;
+      return;
+    }
+    if (data.reset_url) {
+      alert('Reset link: ' + window.location.origin + data.reset_url);
+    }
+    window.location.href = data.redirect || '/organizer/login';
+  } catch (error) {
+    alert('Network error. Please try again.');
+    button.disabled = false;
+  }
+});
+</script>
+{% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Candidate Login — TECHBLITZ{% endblock %}
+{% block title %}{% if shared_test %}Join {{ shared_test.name }}{% else %}Candidate Login — TECHBLITZ{% endif %}{% endblock %}
 
 {% block content %}
 <div class="container container-narrow" style="margin-top: 3rem; margin-bottom: 3rem;">
@@ -9,11 +9,11 @@
       <div class="brand-logo" style="margin: 0 auto 1rem; width: 50px; height: 50px; font-size: 1.6rem;">⚡</div>
       <h2 style="font-size: 1.6rem; font-weight: 800; color: #ffffff;">TECHBLITZ</h2>
       <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
-        Smart Browser-Monitored Online Test System
+        {% if shared_test %}Candidate access for {{ shared_test.name }}{% else %}Smart Browser-Monitored Online Test System{% endif %}
       </p>
       {% if test %}
         <div style="margin-top: 1rem; display: inline-block; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); padding: 0.35rem 1rem; border-radius: var(--radius-full); font-size: 0.85rem; color: #c7d2fe;">
-          Active Event: <strong>{{ test.name }}</strong> ({{ test.duration_minutes }} Mins)
+          {% if shared_test %}Assessment{% else %}Active Event{% endif %}: <strong>{{ test.name }}</strong> ({{ test.duration_minutes }} Mins)
         </div>
       {% endif %}
     </div>
@@ -24,21 +24,44 @@
     </div>
 
     <form id="candidateLoginForm" onsubmit="handleCandidateLogin(event)">
+      {% if shared_test %}
+      <div class="form-group">
+        <label class="form-label" for="candidateName">Full Name</label>
+        <input type="text" id="candidateName" class="form-control" required autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="candidateEmail">Email Address</label>
+        <input type="email" id="candidateEmail" class="form-control" placeholder="you@example.com" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="organizationName">College / Company (optional)</label>
+        <input type="text" id="organizationName" class="form-control" autocomplete="organization">
+      </div>
+      {% if shared_test.access_code %}
+      <div class="form-group">
+        <label class="form-label" for="accessCode">Test Access Code</label>
+        <input type="text" id="accessCode" class="form-control" required autocomplete="off">
+      </div>
+      {% endif %}
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="hallTicket">Hall Ticket / Candidate ID (optional)</label>
+          <input type="text" id="hallTicket" class="form-control" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="teamId">Team ID (optional)</label>
+          <input type="text" id="teamId" class="form-control" autocomplete="off">
+        </div>
+      </div>
+      {% else %}
       <div class="form-group">
         <label class="form-label" for="hallTicket">Hall Ticket Number</label>
-        <input 
-          type="text" 
-          id="hallTicket" 
-          class="form-control" 
-          placeholder="e.g. JITS23A0001 or TB001" 
-          required 
-          autocomplete="off"
-          style="text-transform: uppercase;"
-        >
+        <input type="text" id="hallTicket" class="form-control" placeholder="e.g. JITS23A0001 or TB001" required autocomplete="off" style="text-transform: uppercase;">
         <small style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.2rem; display: block;">Must match your registered college hall ticket / roll number.</small>
       </div>
+      {% endif %}
 
-      <div class="form-group">
+      {% if not shared_test %}<div class="form-group">
         <label class="form-label" for="candidateName">Name</label>
         <input 
           type="text" 
@@ -50,7 +73,9 @@
         >
         <small style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.2rem; display: block;">Enter your full name as registered.</small>
       </div>
+      {% endif %}
 
+      {% if not shared_test %}
       <div class="form-group">
         <label class="form-label" for="teamId">Team ID</label>
         <input 
@@ -64,6 +89,7 @@
         >
         <small style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.2rem; display: block;">Assigned team identifier.</small>
       </div>
+      {% endif %}
 
       <div style="margin-top: 2rem;">
         <button type="submit" id="loginBtn" class="btn btn-primary btn-lg btn-full">
@@ -74,7 +100,7 @@
 
     <div style="margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); text-align: center;">
       <p style="font-size: 0.8rem; color: var(--text-muted);">
-        🔒 Access is restricted to candidates registered in the admin database.
+        {% if shared_test %}🔒 Your responses are evaluated securely by the assessment server.{% else %}🔒 Access is restricted to candidates registered in the admin database.{% endif %}
       </p>
     </div>
   </div>
@@ -93,14 +119,24 @@ async function handleCandidateLogin(e) {
   btn.disabled = true;
   btn.textContent = 'Verifying Registration...';
 
+  const isSharedTest = {{ (shared_test is defined and shared_test is not none)|tojson }};
   const payload = {
-    hall_ticket_number: document.getElementById('hallTicket').value.trim(),
+    hall_ticket_number: document.getElementById('hallTicket')?.value.trim() || '',
     name: document.getElementById('candidateName').value.trim(),
-    team_id: document.getElementById('teamId').value.trim()
+    team_id: document.getElementById('teamId')?.value.trim() || '',
+    test_id: {{ (shared_test.test_id if shared_test else '')|tojson }}
   };
+  if (isSharedTest) {
+    payload.email = document.getElementById('candidateEmail').value.trim();
+    payload.organization_name = document.getElementById('organizationName').value.trim();
+    payload.access_code = document.getElementById('accessCode')?.value.trim() || '';
+  }
 
   try {
-    const res = await fetch('/api/candidate/login', {
+    const endpoint = isSharedTest
+      ? '/api/candidate/access/{{ shared_test.access_link if shared_test else "" }}'
+      : '/api/candidate/login';
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)

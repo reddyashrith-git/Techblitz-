@@ -25,7 +25,8 @@
         RESPONSES RECORDED & SECURED
       </div>
       <p style="color: var(--text-secondary); font-size: 0.9rem; max-width: 480px; margin: 0 auto;">
-        Your submission has been securely received by the server. As per test regulations, final scores and official rankings will be announced by the club administrators.
+        Your submission has been securely received by the server.
+        {% if test.results_visible %}Your result is available below.{% else %}The test organizer has chosen not to show candidate scores on this page.{% endif %}
       </p>
       <div style="margin-top: 1.25rem;">
         <span class="badge badge-completed" style="font-size: 0.85rem; padding: 0.4rem 1rem;">
@@ -33,6 +34,14 @@
         </span>
       </div>
     </div>
+
+    {% if test.results_visible %}
+    <div class="result-score-summary">
+      <div><span>Score</span><strong>{{ candidate.score }} / {{ candidate.total_marks }}</strong></div>
+      <div><span>Percentage</span><strong>{{ candidate.percentage }}%</strong></div>
+      <div><span>Time Taken</span><strong>{% if candidate.start_time and candidate.submission_time %}{{ ((candidate.submission_time - candidate.start_time).total_seconds() // 60)|int }} min{% else %}Submitted{% endif %}</strong></div>
+    </div>
+    {% endif %}
 
     <!-- Candidate Breakdown Grid -->
     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 2rem; text-align: left;">

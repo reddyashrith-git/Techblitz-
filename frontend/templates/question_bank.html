@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Question Bank — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="panel-header" style="margin-bottom:1.5rem"><div><span>Reusable content</span><h1>Question Bank</h1></div><a class="btn btn-primary" href="/admin/questions">Manage Questions</a></div>
+  <div class="dashboard-grid">
+    <section class="dashboard-panel"><div class="panel-header"><div><span>Organization questions</span><h2>{{ questions|length }} saved questions</h2></div></div>
+      {% for question in questions %}
+      <div class="test-row"><div class="test-avatar">{{ question.difficulty[:1] }}</div><div><strong>{{ question.question_text }}</strong><span>{{ question.topic }} · {{ question.difficulty }} · {{ question.marks }} marks</span></div></div>
+      {% else %}<div class="empty-state"><h3>No reusable questions yet</h3><p>Import or add questions to a test, then organize them in the bank.</p></div>{% endfor %}
+    </section>
+    <section class="dashboard-panel"><div class="panel-header"><div><span>Collections</span><h2>Question sets</h2></div></div>
+      {% for bank in banks %}<div class="test-row"><div class="test-avatar">{{ bank.subject[:1] }}</div><div><strong>{{ bank.name }}</strong><span>{{ bank.subject }} · {{ bank.difficulty }}</span></div></div>{% else %}<div class="empty-state"><p>No collections created.</p></div>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

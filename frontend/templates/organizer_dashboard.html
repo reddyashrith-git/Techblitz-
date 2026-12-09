@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Organizer Dashboard — TECHBLITZ{% endblock %}
+{% block content %}
+<div class="saas-dashboard">
+  <aside class="dashboard-sidebar">
+    <a class="sidebar-brand" href="{{ url_for('organizer.dashboard') }}"><span>TB</span><b>TECHBLITZ</b></a>
+    <nav>
+      <a class="active" href="{{ url_for('organizer.dashboard') }}">Overview</a>
+      <a href="{{ url_for('organizer.organizer_tests') }}">My Tests</a>
+      <a href="{{ url_for('organizer.question_bank_page') }}">Question Bank</a>
+      <a href="{{ url_for('organizer.organizer_tests') }}">Results</a>
+      <a href="{{ url_for('organizer.profile_page') }}">Settings</a>
+    </nav>
+  </aside>
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div><span>Workspace</span><h1>{{ organization.name if organization else 'My Organization' }}</h1></div>
+      <div class="dashboard-actions"><button class="btn btn-secondary" id="themeToggle">Theme</button><a class="btn btn-primary" href="{{ url_for('organizer.new_test_builder') }}">Create New Test</a></div>
+    </header>
+
+    <section class="metric-grid">
+      <article><span>Total Tests</span><strong>{{ total_tests }}</strong><small>All examinations</small></article>
+      <article><span>Active Tests</span><strong>{{ active_tests }}</strong><small>Currently running</small></article>
+      <article><span>Completed</span><strong>{{ completed_tests }}</strong><small>Finished assessments</small></article>
+      <article><span>Total Candidates</span><strong>{{ candidates|length }}</strong><small>All attempts</small></article>
+      <article><span>Average Score</span><strong>{{ average_score }}%</strong><small>Completed candidates</small></article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="dashboard-panel">
+        <div class="panel-header"><div><span>Recent Tests</span><h2>Your assessments</h2></div><a href="{{ url_for('organizer.organizer_tests') }}">View all</a></div>
+        {% if tests %}
+        <div class="test-list">
+          {% for test in tests[:6] %}
+          <div class="dashboard-test-item"><a class="test-row dashboard-test-link" href="{{ url_for('organizer.test_builder', test_id=test.id) }}"><div class="test-avatar">{{ test.name[:1]|upper }}</div><div><strong>{{ test.name }}</strong><span>{{ test.test_id }} · {{ test.duration_minutes }} min</span></div><b class="status status-{{ test.status|lower }}">{{ test.status }}</b></a><a class="btn btn-secondary btn-sm" href="{{ url_for('organizer.organizer_test_results', test_id=test.id) }}">Results</a></div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state"><h3>No examinations yet</h3><p>Create your first test to start assessing candidates.</p></div>
+        {% endif %}
+      </article>
+      <article class="dashboard-panel">
+        <div class="panel-header"><div><span>Quick Actions</span><h2>Get started</h2></div></div>
+        <div class="quick-actions"><a class="quick-primary" href="{{ url_for('organizer.new_test_builder') }}">Create Test</a><a href="{{ url_for('organizer.question_bank_page') }}">Manage Questions</a><a href="{{ url_for('organizer.organizer_tests') }}">My Tests & Results</a></div>
+      </article>
+    </section>
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('themeToggle')?.addEventListener('click',()=>{
+ const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;localStorage.setItem('techblitz-theme',next);
+});
+document.documentElement.dataset.theme=localStorage.getItem('techblitz-theme')||'dark';
+</script>
+{% endblock %}
